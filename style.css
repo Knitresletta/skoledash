@@ -2927,6 +2927,140 @@ img.ik {
     font-size: 0.85rem;
 }
 
+/* ===================== Belønning ===================== */
+.bel-vis {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 2px 0 8px;
+}
+.bel-tall {
+    font-size: 3rem;
+    font-weight: 800;
+    text-align: center;
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+.bel-under {
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+/* Søyla: fyllet viser hvor langt klassen har kommet, merkene står ved hver grense. */
+.bel-bar {
+    position: relative;
+    height: 12px;
+    border-radius: 999px;
+    background: var(--primary-l);
+    border: 1px solid var(--border);
+    overflow: hidden;
+}
+.bel-fyll {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+}
+.bel-merke {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--text);
+    opacity: 0.45;
+}
+.bel-steg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: center;
+}
+.bel-chip {
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: var(--bg);
+    overflow-wrap: anywhere;
+}
+.bel-chip.klar {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+}
+.bel-knapper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+}
+.bel-knapper .bel-minus,
+.bel-knapper .bel-pluss {
+    font-size: 1.3rem;
+    width: 44px;
+    height: 40px;
+}
+.bel-sma {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+.bel-sma .btn-icon {
+    font-size: 1rem;
+    min-width: 34px;
+    height: 34px;
+}
+/* Bare knappene for modusen som er valgt, vises. */
+.bel-knapper[data-modus="poeng"] .bel-noytral,
+.bel-knapper[data-modus="poeng"] .bel-positiv,
+.bel-knapper[data-modus="poeng"] .bel-angre,
+.bel-knapper[data-modus="prosent"] .bel-minus,
+.bel-knapper[data-modus="prosent"] .bel-pluss {
+    display: none;
+}
+/* Vinduet «Modus og belønninger» */
+.bel-hjelp {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.45;
+}
+#bel-steg-liste {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+.bel-steg-rad {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+.modal .bel-steg-rad .bel-grense {
+    width: 84px;
+    flex: none;
+}
+.modal .bel-steg-rad .bel-navn {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+}
+.bel-enhet {
+    font-size: 0.85rem;
+    color: var(--muted);
+    min-width: 2.6em;
+}
+#btn-bel-nytt-steg {
+    align-self: flex-start;
+}
+
 /* ===================== Arbeidssymboler og Trafikklys ===================== */
 /* Arbeidssymboler: symbolet øverst, velgeren under. Begge kortene ligger i SKALER_MED_KORT,
    så alt blir større når kortet blir større. */

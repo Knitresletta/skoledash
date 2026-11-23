@@ -35,6 +35,7 @@ Gruppert så det som hører til samme kort eller samme mekanisme, bygges sammen.
 | Ukeplan | Én dagsplan per ukedag, viser dagens når appen åpnes | Middels | Ferdig i v2.53 (4. november 2026), som 🗓-bryter i Dagsplan-kortet. Bytter aldri plan midt i en dag |
 | Lykkehjul | Tilfeldig elev som et hjul som snurrer | Middels | Bryter i Tilfeldig elev-kortet: «Enkel» (som i dag) eller «Hjul» |
 | Poengtavle | Poeng per gruppe eller lag | Lett | Vanlig widget + fokusmodus. Kan hente gruppene fra Grupper |
+| Belønning | Klassens teller mot avtalte belønninger, i poeng eller prosent positive økter | Lett | Ferdig i v2.64 (23. november 2026) som kopierbart småkort: to moduser, flere steg med egne grenser og navn. Ikke koblet til elever eller grupper |
 | Kortbunke | Flashcards: egne kort trekkes ett om gangen, uten å gjenta | Lett-middels | Kortene har forside og bakside (spørsmål og svar) |
 | Bevegelsespause | Tilfeldig aktivitet og en kort timer | Lett | Aktivitetslista kan endres |
 | Bursdager | Fødselsdato per elev, gratulasjon på dagen | Lett | Ferdig i v2.59 (4. november 2026): 🎂 på eleven, 👑 og fornavn i toppfeltet mellom fanene og været. Bare dag og måned, vises bare for lista på siden som er framme |

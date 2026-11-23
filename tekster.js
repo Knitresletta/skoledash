@@ -209,6 +209,40 @@ const NYNORSK = {
   'Trykk igjen for å sette telleren til 0': 'Trykk ein gong til for å setje teljaren til 0',
   'Klikk for å skrive en beskjed til klassen': 'Klikk for å skrive ein beskjed til klassen',
   'Nedtelling til dato': 'Nedteljing til dato',
+  'Belønning': 'Belønning',
+  'Ett poeng mindre': 'Eitt poeng mindre',
+  'Ett poeng mer': 'Eitt poeng meir',
+  'Registrer en nøytral økt': 'Registrer ei nøytral økt',
+  'Registrer en positiv økt': 'Registrer ei positiv økt',
+  'Nøytral': 'Nøytral',
+  '⭐ Positiv': '⭐ Positiv',
+  'Angre siste økt': 'Angre siste økta',
+  'Nullstill': 'Nullstill',
+  'Modus og belønninger': 'Modus og belønningar',
+  '🎉 {navn} er nådd!': '🎉 {navn} er nådd!',
+  'Trykk igjen for å slette alle registrerte økter': 'Trykk ein gong til for å slette alle registrerte økter',
+  'Trykk igjen for å sette poengene til 0': 'Trykk ein gong til for å setje poenga til 0',
+  'Ingen økter registrert ennå': 'Ingen økter registrerte enno',
+  '{positive} av 1 økt var positiv': '{positive} av 1 økt var positiv',
+  '{positive} av {totalt} økter var positive': '{positive} av {totalt} økter var positive',
+  'Legg inn belønninger med ⚙': 'Legg inn belønningar med ⚙',
+  '{igjen} igjen til {navn}': '{igjen} att til {navn}',
+  'Alle belønningene er nådd!': 'Alle belønningane er nådde!',
+  'Hver økt registreres som positiv eller nøytral. Kortet viser hvor mange prosent av øktene som var positive, og belønningen gjelder så lenge prosenten er på grensen eller over.': 'Kvar økt blir registrert som positiv eller nøytral. Kortet viser kor mange prosent av øktene som var positive, og belønninga gjeld så lenge prosenten er på grensa eller over.',
+  'Klassen samler poeng med + og −. Hver belønning er nådd når poengene kommer opp til grensen.': 'Klassen samlar poeng med + og −. Kvar belønning er nådd når poenga kjem opp til grensa.',
+  'Grense': 'Grense',
+  'poeng': 'poeng',
+  'Poeng': 'Poeng',
+  'Prosent': 'Prosent',
+  'Modus': 'Modus',
+  'F.eks. Filmtime': 'T.d. Filmtime',
+  'Navn på belønningen': 'Namn på belønninga',
+  'Fjern belønningen': 'Fjern belønninga',
+  'Ingen belønninger ennå.': 'Ingen belønningar enno.',
+  '+ Ny belønning': '+ Ny belønning',
+  'Hver belønning trenger en grense fra 1 til 100 %': 'Kvar belønning treng ei grense frå 1 til 100 %',
+  'Hver belønning trenger en grense på minst 1 poeng': 'Kvar belønning treng ei grense på minst 1 poeng',
+  'To belønninger har samme grense': 'To belønningar har same grense',
   'Klikk for å velge dato': 'Klikk for å velje dato',
   'dager til {navn}': 'dagar til {navn}',
   '{navn} var for {antall} dager siden': '{navn} var for {antall} dagar sidan',
@@ -524,6 +558,11 @@ const BRUKERVEILEDNING_NN = `
 
   <h4>🔢 Teljar, 📣 Instruksjon og 📅 Nedteljing til dato</h4>
   <p>Alle tre blir lagde til under <strong>⊞ Kort</strong>, så mange du vil, og får namn med ✏️. <strong>Teljar</strong> er eit stort tal med + og −, for poeng per gruppe, rundar eller åtvaringar. Han går ikkje under null, og ↺ må trykkjast to gonger. <strong>Instruksjon</strong> er eitt stort skilt: klikk på teksten, skriv beskjeden («Jobb stille til 10.15») og trykk <kbd>Enter</kbd>. <strong>Nedteljing til dato</strong> viser kor mange dagar det er til noko: klikk på kortet, vel datoen og skriv kva som skjer. Kortet seier «i dag!» på dagen, og viser etterpå at det er over.</p>
+  <h4>🏆 Belønning</h4>
+  <p>Blir lagd til under <strong>⊞ Kort</strong>, så mange du vil. Kortet tel mot belønningar klassen har avtalt, på éin av to måtar. Trykk <strong>⚙</strong> i kortet for å velje modus og leggje inn belønningane.</p>
+  <p><strong>Poeng:</strong> klassen samlar poeng med <strong>+</strong> og <strong>−</strong>. Kvar belønning har ei grense i poeng og eit namn, til dømes «20: Filmtime». Kortet viser kor mange poeng som er att til neste belønning, og belønningar som er nådde, får ei hake. Poenga held fram forbi den øvste grensa til du nullstiller.</p>
+  <p><strong>Prosent:</strong> etter kvar økt trykkjer du <strong>⭐ Positiv</strong> eller <strong>Nøytral</strong>. Kortet viser kor mange prosent av dei registrerte øktene som var positive, og kor mange økter det gjeld («8 av 10 økter var positive»). Belønningane har grenser i prosent, og ei belønning gjeld så lenge prosenten er på grensa eller over. Prosenten blir vist frå første økta: i starten flyttar éi økt talet mykje, og etter kvart som øktene blir fleire, jamnar det seg ut. <strong>↶</strong> angrar den siste økta du registrerte.</p>
+  <p>I ⚙-vindauget legg du til ei belønning med <strong>+ Ny belønning</strong>, skriv grensa og namnet, og fjernar ho med ✕. Du kan ha opptil åtte i kvar modus. Poeng og Prosent har kvar si liste og kvar si teljing, så du mistar ingenting ved å byte. <strong>↺</strong> nullstiller teljinga i modusen som blir vist (trykk to gonger); belønningane blir ståande. Lagrar du sida som mal, blir modus og belønningar med, medan teljinga startar på null.</p>
   <p>Vekenummeret står ved datoen øvst, slik at det alltid er synleg.</p>
 
   <h4>🔇 Arbeidssymbol</h4>

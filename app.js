@@ -106,7 +106,7 @@ const MIN_STØRRELSE = {
   terning: [200, 160], timer: [200, 150], dagsplan: [220, 160], elever: [200, 180],
   grupper: [220, 160], notat: [180, 120], bilde: [160, 120], youtube: [220, 170],
   arbeid: [200, 150], trafikklys: [100, 180], klassekart: [260, 200],
-  teller: [160, 130], instruksjon: [220, 110], dato: [180, 130],
+  teller: [160, 130], instruksjon: [220, 110], dato: [180, 130], belonning: [230, 210],
 };
 // Standardstørrelse i prosent (bredde, høyde) når et kort plasseres automatisk.
 const STANDARD_STØRRELSE = {
@@ -114,7 +114,7 @@ const STANDARD_STØRRELSE = {
   terning: [26, 34], timer: [26, 32], dagsplan: [34, 50], elever: [26, 70],
   grupper: [34, 45], notat: [30, 35], bilde: [28, 38], youtube: [34, 45],
   arbeid: [26, 36], trafikklys: [12, 40], klassekart: [43, 60],
-  teller: [18, 28], instruksjon: [34, 22], dato: [22, 28],
+  teller: [18, 28], instruksjon: [34, 22], dato: [22, 28], belonning: [24, 42],
 };
 // Hvor stor andel av en gammel kolonne hvert kort fikk ved migreringen: omtrent hvor
 // høyt kortet er naturlig, i hundre piksler (klokka med urskive og tall er ca. 320).
@@ -124,6 +124,7 @@ const HØYDEVEKT = {
   klokke: 3.2, tilfeldig: 1.6, ordenselev: 1.6, ulv: 1.6, terning: 2.6, timer: 2.1,
   dagsplan: 2.5, elever: 3.5, grupper: 1.8, notat: 1.8, bilde: 2, youtube: 2.5,
   arbeid: 2.2, trafikklys: 2.6, teller: 1.8, instruksjon: 1.4, dato: 1.8, klassekart: 3,
+  belonning: 2.6,
 };
 
 // Guidekortene nye brukere møter på et tomt bord, ett ved hver meny. De er vanlige
@@ -142,7 +143,7 @@ const SKALER_MED_KORT = ['card-klokke', 'card-tilfeldig',
 
 // Kort som skalerer med størrelsen, også kopier som «card-timer-3» (se kortType).
 function erSkalerKort(id) {
-  return SKALER_MED_KORT.includes(id) || ['timer', 'tilfeldig', 'teller', 'instruksjon', 'dato'].includes(kortType(id));
+  return SKALER_MED_KORT.includes(id) || ['timer', 'tilfeldig', 'teller', 'instruksjon', 'dato', 'belonning'].includes(kortType(id));
 }
 
 // Arbeidssymbolene i Arbeidssymboler-kortet (v2.47). Læreren kan legge til egne
@@ -299,6 +300,10 @@ function defaultState() {
     instruksjon_teller:  0,
     datoer:              {},
     dato_teller:         0,
+    // Belønning (v2.64): «belonning-N» → { modus: 'poeng' | 'prosent', poeng, positive,
+    // nøytrale, siste (angrelogg), steg_poeng, steg_prosent }. Stegene er { grense, navn }.
+    belonninger:         {},
+    belonning_teller:    0,
     timer_varighet:      300,
     arbeid_egne:         [],        // lærerens egne arbeidssymboler { id, emoji, tekst }, v2.47
     timer_modus:         'ned',     // 'ned' (nedtelling) eller 'opp' (stoppeklokke), v2.43
@@ -472,7 +477,7 @@ function trygtJsonParse(tekst) {
 
 // Gyldige ID-er for flerinstans-widgets. ID-ene havner i element-ID-er og onclick, så
 // alt annet enn «type-tall» forkastes.
-const INSTANS_ID = /^(notat|bilde|youtube|timer|tilfeldig|teller|instruksjon|dato)-\d{1,6}$/;
+const INSTANS_ID = /^(notat|bilde|youtube|timer|tilfeldig|teller|instruksjon|dato|belonning)-\d{1,6}$/;
 
 // Lagringsfeltene for de små kortene (teller, instruksjon, dato). Står her oppe fordi
 // normaliserState() bruker dem under loadState(), før resten av fila er kjørt: en
@@ -489,7 +494,33 @@ const SMÅKORT_FELT = {
     ny: () => ({ dato: null, tekst: '' }),
     vask: x => ({ dato: typeof x.dato === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.dato) && !Number.isNaN(Date.parse(x.dato)) ? x.dato : null,
                   tekst: tekstEllerNull(x.tekst, 40) || '' }) },
+  // Belønning (v2.64). Hver modus har egen telling og egne steg, så et bytte fram og
+  // tilbake ikke mister noe. `siste` er de siste registrerte øktene ('p' | 'n'), for angring.
+  belonning: { felt: 'belonninger', teller: 'belonning_teller',
+    ny: () => ({ modus: 'poeng', poeng: 0, positive: 0, nøytrale: 0, siste: [],
+                 steg_poeng: [{ grense: 20, navn: '' }], steg_prosent: [{ grense: 80, navn: '' }] }),
+    vask: x => ({ modus: x.modus === 'prosent' ? 'prosent' : 'poeng',
+                  poeng: heltall(x.poeng, 0, 999999, 0),
+                  positive: heltall(x.positive, 0, 99999, 0), nøytrale: heltall(x.nøytrale, 0, 99999, 0),
+                  siste: (Array.isArray(x.siste) ? x.siste : []).filter(v => v === 'p' || v === 'n').slice(-BEL_ANGRE_MAKS),
+                  steg_poeng: vaskBelSteg(x.steg_poeng, 999999), steg_prosent: vaskBelSteg(x.steg_prosent, 100) }) },
 };
+const BEL_MAKS_STEG = 8;    // så mange belønninger får plass i ett kort
+const BEL_ANGRE_MAKS = 20;  // så mange økter kan angres bakover
+
+// Stegene i et belønningskort: heltallsgrenser fra 1 til `maks`, én per grense, stigende.
+function vaskBelSteg(v, maks) {
+  const sett = new Set();
+  const ut = [];
+  for (const x of Array.isArray(v) ? v : []) {
+    if (!erObjekt(x)) continue;
+    const grense = Number(x.grense);
+    if (!Number.isInteger(grense) || grense < 1 || grense > maks || sett.has(grense)) continue;
+    sett.add(grense);
+    ut.push({ grense, navn: tekstEllerNull(x.navn, 40) || '' });
+  }
+  return ut.sort((a, b) => a.grense - b.grense).slice(0, BEL_MAKS_STEG);
+}
 const YOUTUBE_VIDEO_ID = /^[\w-]{11}$/;
 const SKRIFT_NØKLER = ['liten', 'normal', 'stor', 'xl']; // speiler STØRRELSER lenger ned
 
@@ -1582,8 +1613,201 @@ const SMÅKORT = {
       boks.addEventListener('keydown', e => { if (e.key === 'Enter') åpne(); });
     },
   },
+  belonning: {
+    ...SMÅKORT_FELT.belonning, ikon: '🏆', navn: 'Belønning',
+    html: () => `
+      <div class="bel-vis">
+        <div class="bel-tall">0</div>
+        <div class="bel-under"></div>
+        <div class="bel-bar"></div>
+        <div class="bel-steg"></div>
+      </div>
+      <div class="bel-knapper">
+        <button class="btn btn-ghost btn-icon bel-minus" title="${t('Ett poeng mindre')}" aria-label="${t('Ett poeng mindre')}">−</button>
+        <button class="btn btn-primary btn-icon bel-pluss" title="${t('Ett poeng mer')}" aria-label="${t('Ett poeng mer')}">+</button>
+        <button class="btn btn-ghost bel-noytral" title="${t('Registrer en nøytral økt')}">${t('Nøytral')}</button>
+        <button class="btn btn-primary bel-positiv" title="${t('Registrer en positiv økt')}">${t('⭐ Positiv')}</button>
+        <span class="bel-sma">
+          <button class="btn btn-ghost btn-icon btn-sm bel-angre" title="${t('Angre siste økt')}" aria-label="${t('Angre siste økt')}">↶</button>
+          <button class="btn btn-ghost btn-icon btn-sm bel-null" title="${t('Nullstill')}" aria-label="${t('Nullstill')}">↺</button>
+          <button class="btn btn-ghost btn-icon btn-sm bel-oppsett" title="${t('Modus og belønninger')}" aria-label="${t('Modus og belønninger')}">⚙</button>
+        </span>
+      </div>`,
+    render: (card, x) => {
+      const b = belStatus(x);
+      card.querySelector('.bel-knapper').dataset.modus = x.modus;
+      card.querySelector('.bel-tall').textContent = b.prosent ? `${b.verdi} %` : b.verdi;
+      card.querySelector('.bel-under').textContent = b.under;
+      // Søyla går fra 0 til øverste grense (eller 100 %), med et merke ved hvert steg.
+      const bar = card.querySelector('.bel-bar');
+      bar.hidden = !b.maks;
+      bar.innerHTML = b.maks
+        ? `<div class="bel-fyll" style="width:${Math.min(100, 100 * b.verdi / b.maks)}%"></div>` +
+          b.steg.filter(s => s.grense < b.maks).map(s => `<span class="bel-merke" style="left:${100 * s.grense / b.maks}%"></span>`).join('')
+        : '';
+      card.querySelector('.bel-steg').innerHTML = b.steg.map(s =>
+        `<span class="bel-chip${s.nådd ? ' klar' : ''}">${s.nådd ? '✓ ' : ''}${s.grense}${b.prosent ? ' %' : ''}: ${esc(s.navn)}</span>`).join('');
+      card.querySelector('.bel-angre').disabled = !x.siste.length;
+    },
+    setup: (card, id) => {
+      const tegn = () => { saveState(); renderSmåkort('belonning', id); };
+      const poeng = d => {
+        const x = state.belonninger[id];
+        x.poeng = klampTall(x.poeng + d, 0, 999999);
+        const nådd = d > 0 && x.steg_poeng.find(s => s.grense === x.poeng);
+        if (nådd) notify(t('🎉 {navn} er nådd!', { navn: nådd.navn || t('Belønning') }));
+        tegn();
+      };
+      const økt = slag => {
+        const x = state.belonninger[id];
+        if (x.positive + x.nøytrale >= 99999) return;
+        x[slag === 'p' ? 'positive' : 'nøytrale']++;
+        x.siste = [...x.siste, slag].slice(-BEL_ANGRE_MAKS);
+        tegn();
+      };
+      card.querySelector('.bel-minus').addEventListener('click', () => poeng(-1));
+      card.querySelector('.bel-pluss').addEventListener('click', () => poeng(1));
+      card.querySelector('.bel-positiv').addEventListener('click', () => økt('p'));
+      card.querySelector('.bel-noytral').addEventListener('click', () => økt('n'));
+      card.querySelector('.bel-angre').addEventListener('click', () => {
+        const x = state.belonninger[id];
+        const slag = x.siste.at(-1);
+        if (!slag) return;
+        const felt = slag === 'p' ? 'positive' : 'nøytrale';
+        x[felt] = Math.max(0, x[felt] - 1);
+        x.siste = x.siste.slice(0, -1);
+        tegn();
+      });
+      // Nullstiller bare modusen som vises: den andre tellingen står urørt.
+      toTrykk(card.querySelector('.bel-null'), { spørsmål: t('Nullstille?'),
+        tittel: () => (state.belonninger[id].modus === 'prosent' ? t('Trykk igjen for å slette alle registrerte økter') : t('Trykk igjen for å sette poengene til 0')),
+        utfør: () => {
+          const x = state.belonninger[id];
+          if (x.modus === 'prosent') { x.positive = 0; x.nøytrale = 0; x.siste = []; } else x.poeng = 0;
+          tegn();
+        } });
+      card.querySelector('.bel-oppsett').addEventListener('click', () => åpneBelonning(id));
+    },
+  },
 };
 let datoMål = null; // kortet «Velg dato»-vinduet gjelder
+
+// Det belønningskortet skal vise: tallet, linja under, stegene med «nådd», og hva søyla
+// går til. Prosent er andelen positive av alle registrerte økter, og vises fra første økt.
+function belStatus(x) {
+  const prosent = x.modus === 'prosent';
+  const totalt = x.positive + x.nøytrale;
+  const verdi = prosent ? (totalt ? Math.round(100 * x.positive / totalt) : 0) : x.poeng;
+  const steg = (prosent ? x.steg_prosent : x.steg_poeng).map(s => ({
+    grense: s.grense, navn: s.navn || t('Belønning'),
+    nådd: verdi >= s.grense && (!prosent || totalt > 0),
+  }));
+  const neste = steg.find(s => !s.nådd);
+  let under;
+  if (prosent) {
+    under = !totalt ? t('Ingen økter registrert ennå')
+      : totalt === 1 ? t('{positive} av 1 økt var positiv', { positive: x.positive })
+      : t('{positive} av {totalt} økter var positive', { positive: x.positive, totalt });
+  } else if (!steg.length) under = t('Legg inn belønninger med ⚙');
+  else if (neste) under = t('{igjen} igjen til {navn}', { igjen: neste.grense - verdi, navn: neste.navn });
+  else under = t('Alle belønningene er nådd!');
+  return { prosent, verdi, steg, under, maks: prosent ? 100 : (steg.at(-1)?.grense ?? 0) };
+}
+
+// «Modus og belønninger»-vinduet. Endringene ligger i belUtkast til Lagre trykkes;
+// grensene er råtekst fra feltene underveis og vaskes først ved lagring.
+let belMål = null;
+let belUtkast = null;
+
+function åpneBelonning(id) {
+  const x = state.belonninger[id];
+  if (!x) return;
+  belMål = id;
+  belUtkast = { modus: x.modus, poeng: x.steg_poeng.map(s => ({ ...s })), prosent: x.steg_prosent.map(s => ({ ...s })) };
+  renderBelonningModal();
+  åpneModal('modal-belonning');
+}
+
+function renderBelonningModal() {
+  const prosent = belUtkast.modus === 'prosent';
+  for (const b of document.querySelectorAll('#bel-modus [data-modus]')) {
+    b.classList.toggle('valgt', b.dataset.modus === belUtkast.modus);
+    b.setAttribute('aria-pressed', b.dataset.modus === belUtkast.modus);
+  }
+  document.getElementById('bel-hjelp').textContent = prosent
+    ? t('Hver økt registreres som positiv eller nøytral. Kortet viser hvor mange prosent av øktene som var positive, og belønningen gjelder så lenge prosenten er på grensen eller over.')
+    : t('Klassen samler poeng med + og −. Hver belønning er nådd når poengene kommer opp til grensen.');
+  const steg = belUtkast[belUtkast.modus];
+  document.getElementById('bel-steg-liste').innerHTML = steg.map((s, i) => `
+    <div class="bel-steg-rad">
+      <input type="number" class="bel-grense" min="1" max="${prosent ? 100 : 999999}" step="1" inputmode="numeric" value="${esc(s.grense)}" aria-label="${t('Grense')}" />
+      <span class="bel-enhet">${prosent ? '%' : t('poeng')}</span>
+      <input type="text" class="bel-navn" maxlength="40" value="${esc(s.navn)}" placeholder="${t('F.eks. Filmtime')}" aria-label="${t('Navn på belønningen')}" />
+      <button class="btn btn-ghost btn-icon btn-sm bel-steg-fjern" data-i="${i}" title="${t('Fjern belønningen')}" aria-label="${t('Fjern belønningen')}">✕</button>
+    </div>`).join('') || `<p class="tom-tekst">${t('Ingen belønninger ennå.')}</p>`;
+  document.getElementById('btn-bel-nytt-steg').disabled = steg.length >= BEL_MAKS_STEG;
+}
+
+// Feltene i vinduet → belUtkast for modusen som vises.
+function lesBelonningRader() {
+  belUtkast[belUtkast.modus] = [...document.querySelectorAll('#bel-steg-liste .bel-steg-rad')].map(rad => ({
+    grense: rad.querySelector('.bel-grense').value.trim(),
+    navn: rad.querySelector('.bel-navn').value.trim(),
+  }));
+}
+
+function byttBelonningModus(modus) {
+  lesBelonningRader();
+  belUtkast.modus = modus === 'prosent' ? 'prosent' : 'poeng';
+  renderBelonningModal();
+}
+
+function nyttBelonningSteg() {
+  lesBelonningRader();
+  const steg = belUtkast[belUtkast.modus];
+  if (steg.length >= BEL_MAKS_STEG) return;
+  // Foreslår neste grense ti over den høyeste, så lenge det går.
+  const høyest = Math.max(0, ...steg.map(s => Number(s.grense) || 0));
+  const maks = belUtkast.modus === 'prosent' ? 100 : 999999;
+  steg.push({ grense: høyest + 10 <= maks ? høyest + 10 : '', navn: '' });
+  renderBelonningModal();
+  const rader = document.querySelectorAll('#bel-steg-liste .bel-steg-rad');
+  rader[rader.length - 1]?.querySelector(steg.at(-1).grense === '' ? '.bel-grense' : '.bel-navn').focus();
+}
+
+function fjernBelonningSteg(i) {
+  lesBelonningRader();
+  belUtkast[belUtkast.modus].splice(i, 1);
+  renderBelonningModal();
+}
+
+function lagreBelonning() {
+  const x = belMål && state.belonninger[belMål];
+  if (!x) { lukkModal(); return; }
+  lesBelonningRader();
+  // Sjekk begge modusene, og vis den som har feilen, så læreren ser hvor den er.
+  for (const modus of [belUtkast.modus, belUtkast.modus === 'prosent' ? 'poeng' : 'prosent']) {
+    const maks = modus === 'prosent' ? 100 : 999999;
+    const grenser = belUtkast[modus].map(s => Number(s.grense));
+    let feil = null;
+    if (grenser.some((g, i) => belUtkast[modus][i].grense === '' || !Number.isInteger(g) || g < 1 || g > maks)) {
+      feil = modus === 'prosent' ? t('Hver belønning trenger en grense fra 1 til 100 %') : t('Hver belønning trenger en grense på minst 1 poeng');
+    } else if (new Set(grenser).size !== grenser.length) {
+      feil = t('To belønninger har samme grense');
+    }
+    if (feil) {
+      if (modus !== belUtkast.modus) { belUtkast.modus = modus; renderBelonningModal(); }
+      notify(feil, 'warning');
+      return;
+    }
+  }
+  x.modus = belUtkast.modus;
+  x.steg_poeng = vaskBelSteg(belUtkast.poeng, 999999);
+  x.steg_prosent = vaskBelSteg(belUtkast.prosent, 100);
+  saveState();
+  lukkModal();
+  renderSmåkort('belonning', belMål);
+}
 
 // Hele dager fra i dag til datoen (negativt hvis den er passert). Regnes på
 // kalenderdager ved midnatt lokal tid, så klokkeslettet ikke spiller inn.
@@ -5286,6 +5510,7 @@ const FOKUS_INNHOLD = {
   trafikklys: '#trafikklys', klassekart: '#klassekart-rom',
   timer: '.timer-display, .timer-bar, .timer-skive', teller: '.teller-verdi',
   instruksjon: '.instruksjon-tekst', dato: '.dato-boks', notat: 'textarea',
+  belonning: '.bel-vis',
 };
 const FOKUS_HINT_MAKS = 1.5; // hjelpetekster («Trykk Trekk …») er til læreren og vokser lite
 
@@ -6263,6 +6488,8 @@ function malKortData(type, id) {
     case 'notat':     return { ...state.notater[id] };
     case 'youtube':   return { ...state.youtube[id] };
     case 'teller':    return { verdi: 0 }; // en ny side starter på null
+    // Modus og belønninger blir med, tellingen starter på null.
+    case 'belonning': return { ...state.belonninger[id], poeng: 0, positive: 0, nøytrale: 0, siste: [] };
     default:          return SMÅKORT_FELT[type] ? { ...state[SMÅKORT_FELT[type].felt][id] } : null;
   }
 }
@@ -6504,6 +6731,16 @@ const OPPDATERINGSLOGG_HTML = `
       <li>✏️ Tegnebrett, 🔳 QR-kode og skjermteppe</li>
     </ul>
   </details>
+  <div class="logg-entry">
+    <div class="logg-versjon">v2.64</div>
+    <div class="logg-dato">23. november 2026</div>
+    <ul>
+      <li><strong>Nytt kort: 🏆 Belønning</strong> under ⊞ Kort, så mange du vil. Kortet har to moduser, og du bytter med ⚙ i kortet</li>
+      <li><strong>Poeng:</strong> klassen samler poeng med + og −, og du legger inn belønninger med egne grenser og navn («20 poeng: Filmtime»). Kortet viser hvor mye som er igjen til neste</li>
+      <li><strong>Prosent:</strong> hver økt registreres som <strong>⭐ Positiv</strong> eller <strong>Nøytral</strong>, og kortet viser hvor mange prosent av øktene som var positive. Belønningene har grenser i prosent («80 %: Ekstra friminutt»). Prosenten vises fra første økt, så klassen ser hvordan den jevner seg ut når det blir flere økter</li>
+      <li>Begge modusene kan ha flere belønninger i trinn, og hver modus husker sin egen telling</li>
+    </ul>
+  </div>
   <div class="logg-entry">
     <div class="logg-versjon">v2.63</div>
     <div class="logg-dato">4. november 2026</div>
@@ -7276,6 +7513,11 @@ const BRUKERVEILEDNING_HTML = `
 
   <h4>🔢 Teller, 📣 Instruksjon og 📅 Nedtelling til dato</h4>
   <p>Alle tre legges til under <strong>⊞ Kort</strong>, så mange du vil, og får navn med ✏️. <strong>Teller</strong> er et stort tall med + og −, for poeng per gruppe, runder eller advarsler. Det går ikke under null, og ↺ må trykkes to ganger. <strong>Instruksjon</strong> er ett stort skilt: klikk på teksten, skriv beskjeden («Jobb stille til 10.15») og trykk <kbd>Enter</kbd>. <strong>Nedtelling til dato</strong> viser hvor mange dager det er til noe: klikk på kortet, velg datoen og skriv hva som skjer. Kortet sier «i dag!» på dagen, og viser etterpå at det er over.</p>
+  <h4>🏆 Belønning</h4>
+  <p>Legges til under <strong>⊞ Kort</strong>, så mange du vil. Kortet teller mot belønninger klassen har avtalt, på én av to måter. Trykk <strong>⚙</strong> i kortet for å velge modus og legge inn belønningene.</p>
+  <p><strong>Poeng:</strong> klassen samler poeng med <strong>+</strong> og <strong>−</strong>. Hver belønning har en grense i poeng og et navn, for eksempel «20: Filmtime». Kortet viser hvor mange poeng som er igjen til neste belønning, og belønninger som er nådd, får en hake. Poengene fortsetter forbi den øverste grensen til du nullstiller.</p>
+  <p><strong>Prosent:</strong> etter hver økt trykker du <strong>⭐ Positiv</strong> eller <strong>Nøytral</strong>. Kortet viser hvor mange prosent av de registrerte øktene som var positive, og hvor mange økter det gjelder («8 av 10 økter var positive»). Belønningene har grenser i prosent, og en belønning gjelder så lenge prosenten er på grensen eller over. Prosenten vises fra første økt: i starten flytter én økt tallet mye, og etter hvert som øktene blir flere, jevner det seg ut. <strong>↶</strong> angrer den siste økta du registrerte.</p>
+  <p>I ⚙-vinduet legger du til en belønning med <strong>+ Ny belønning</strong>, skriver grensen og navnet, og fjerner den med ✕. Du kan ha opptil åtte i hver modus. Poeng og Prosent har hver sin liste og hver sin telling, så du mister ingenting ved å bytte. <strong>↺</strong> nullstiller tellingen i modusen som vises (trykk to ganger); belønningene blir stående. Lagrer du siden som mal, blir modus og belønninger med, mens tellingen starter på null.</p>
   <p>Ukenummeret står ved datoen øverst, slik at det alltid er synlig.</p>
 
   <h4>🔇 Arbeidssymboler</h4>
@@ -7698,6 +7940,20 @@ function settOppHendelser() {
   document.getElementById('btn-dato-lagre').onclick = lagreDato;
   document.getElementById('btn-dato-avbryt').onclick = lukkModal;
   inputEnter('input-dato-tekst', lagreDato);
+  document.getElementById('btn-bel-lagre').onclick = lagreBelonning;
+  document.getElementById('btn-bel-avbryt').onclick = lukkModal;
+  document.getElementById('btn-bel-nytt-steg').onclick = nyttBelonningSteg;
+  document.getElementById('bel-modus').addEventListener('click', e => {
+    const knapp = e.target.closest('[data-modus]');
+    if (knapp) byttBelonningModus(knapp.dataset.modus);
+  });
+  document.getElementById('bel-steg-liste').addEventListener('click', e => {
+    const knapp = e.target.closest('.bel-steg-fjern');
+    if (knapp) fjernBelonningSteg(Number(knapp.dataset.i));
+  });
+  document.getElementById('bel-steg-liste').addEventListener('keydown', e => {
+    if (e.key === 'Enter') lagreBelonning();
+  });
   document.getElementById('fokus-bakgrunn').onclick = lukkFokus;
   window.addEventListener('resize', () => { if (fokusKort) skalerFokus(); });
   // Husk kortet musa er over, så f vet hva som skal i fokus.
@@ -8883,6 +9139,7 @@ async function eksporterData() {
         tellere: state.tellere, teller_teller: state.teller_teller,
         instruksjoner: state.instruksjoner, instruksjon_teller: state.instruksjon_teller,
         datoer: state.datoer, dato_teller: state.dato_teller,
+        belonninger: state.belonninger, belonning_teller: state.belonning_teller,
       },
     },
   };
@@ -9016,7 +9273,8 @@ async function bekreftImport() {
   if (wi.timer_teller   !== undefined) ny.timer_teller = wi.timer_teller;
   if (wi.tilfeldige     !== undefined) ny.tilfeldige = wi.tilfeldige;
   if (wi.tilfeldig_teller !== undefined) ny.tilfeldig_teller = wi.tilfeldig_teller;
-  for (const f of ['tellere', 'teller_teller', 'instruksjoner', 'instruksjon_teller', 'datoer', 'dato_teller']) {
+  for (const f of ['tellere', 'teller_teller', 'instruksjoner', 'instruksjon_teller', 'datoer', 'dato_teller',
+                   'belonninger', 'belonning_teller']) {
     if (wi[f] !== undefined) ny[f] = wi[f];
   }
   ny.aktiv_side = Math.min(
