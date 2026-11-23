@@ -883,6 +883,19 @@ header[data-trangt="2"] #vær-wrapper {
     display: block;
 }
 
+/* Nedtrekkene under toppfeltet holder seg innenfor vinduet og ruller selv når de er
+   for høye (v2.66). --header-h er underkanten av toppfeltet, satt av setupMenyPlass().
+   Skoledash-menyen står ikke her: en meny som ruller, klipper undermenyene sine.
+   De plasseres av plasserUndermeny() i stedet. */
+#widget-dropdown,
+#vær-popup,
+.side-meny {
+    max-height: calc(100vh - var(--header-h, 56px) - 16px);
+    max-height: calc(100dvh - var(--header-h, 56px) - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
 /* Én rad per synlig widget: navn til venstre, tallfelt med % til høyre. */
 .widget-str-rad {
     display: flex;

@@ -6258,6 +6258,42 @@ function setupSiderNavPlass() {
   observer.observe(nav.parentElement);
 }
 
+// Menyer som ikke får plass i høyden (v2.66). Nedtrekkene under toppfeltet får en
+// makshøyde i style.css ut fra --header-h, som settes her, og ruller selv. Undermenyene
+// i Skoledash-menyen (tema, font ...) åpner ved siden av punktet sitt: de skyves opp til
+// de er innenfor vinduet, og ruller hvis de er høyere enn hele vinduet.
+function setupMenyPlass() {
+  const header = document.querySelector('header');
+  const settHøyde = () => document.documentElement.style.setProperty('--header-h', `${Math.round(header.getBoundingClientRect().bottom)}px`);
+  settHøyde();
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(settHøyde).observe(header);
+  for (const punkt of document.querySelectorAll('.kl-has-submenu')) {
+    const plasser = () => plasserUndermeny(punkt.querySelector('.kl-submenu'));
+    punkt.addEventListener('mouseenter', plasser);
+    punkt.addEventListener('focusin', plasser);
+  }
+  // Menyen åpner med en liten animasjon som forskyver målene. Mål på nytt når den er
+  // ferdig, i tilfelle musa alt sto over et punkt.
+  document.getElementById('klasserom-dropdown').addEventListener('animationend', () => {
+    document.querySelectorAll('.kl-has-submenu:hover .kl-submenu').forEach(plasserUndermeny);
+  });
+}
+
+const MENY_LUFT_PX = 8; // luft mellom en meny og kanten av vinduet
+
+function plasserUndermeny(meny) {
+  if (!meny) return;
+  meny.style.top = meny.style.maxHeight = meny.style.overflowY = ''; // tilbake til style.css
+  const plass = window.innerHeight - 2 * MENY_LUFT_PX;
+  if (!meny.offsetHeight) return; // ikke åpen
+  if (meny.offsetHeight > plass) {
+    meny.style.maxHeight = `${plass}px`;
+    meny.style.overflowY = 'auto';
+  }
+  const over = meny.getBoundingClientRect().bottom - (window.innerHeight - MENY_LUFT_PX);
+  if (over > 0) meny.style.top = `${meny.offsetTop - over}px`;
+}
+
 function tegnSiderNav(nav, antallFaner) {
   nav.innerHTML = '';
   const pakk = btn => {
@@ -6796,6 +6832,13 @@ const OPPDATERINGSLOGG_HTML = `
       <li>✏️ Tegnebrett, 🔳 QR-kode og skjermteppe</li>
     </ul>
   </details>
+  <div class="logg-entry">
+    <div class="logg-versjon">v2.66</div>
+    <div class="logg-dato">23. november 2026</div>
+    <ul>
+      <li><strong>Fikset:</strong> på små skjermer forsvant bunnen av menyene under skjermkanten, uten at de kunne rulles. Det gjaldt blant annet <strong>🎨 Tema</strong> og <strong>⊞ Kort</strong>. Nå holder menyene seg innenfor vinduet: ⊞ Kort, værmeldingen og menyene under fanene ruller når de er for høye, og undermenyene i Skoledash-menyen flytter seg opp så alle valgene synes</li>
+    </ul>
+  </div>
   <div class="logg-entry">
     <div class="logg-versjon">v2.65</div>
     <div class="logg-dato">23. november 2026</div>
@@ -9575,6 +9618,7 @@ function init() {
   // ellers måles teksten med reservefonten og kortet blir litt for lavt eller høyt.
   // Fane-raden måles mot naboene i toppfeltet, og på nytt når fontene er lastet.
   setupSiderNavPlass();
+  setupMenyPlass();
   document.fonts.ready.then(() => renderSiderNav());
   document.fonts.ready.then(() => {
     const guider = aktivSide().widget_layout.filter(w => GUIDE_KORT.includes(w.id) && !w.fast);
