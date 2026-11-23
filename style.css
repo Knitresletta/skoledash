@@ -602,6 +602,13 @@ header h1 {
     font-size: 0.85rem;
     opacity: 0.9;
 }
+/* Når fane-raden ikke får plass selv uten faner (renderSiderNav): først ryker datoen,
+   så været. */
+header[data-trangt="1"] #header-dato,
+header[data-trangt="2"] #header-dato,
+header[data-trangt="2"] #vær-wrapper {
+    display: none;
+}
 #klasserom-meny-wrapper {
     position: relative;
 }

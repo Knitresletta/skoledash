@@ -6190,10 +6190,75 @@ function håndterSideKlikk(idx) {
 // Hver knapp står i en .side-tab-wrap, som menyene (visSideMeny, visNySideMeny)
 // henges under.
 const SIDER_FANER = 3; // faner med eget navn i toppfeltet; resten bak «Flere ▾»
+const HEADER_LUFT_PX = 12; // så nær får fane-raden komme naboene i toppfeltet
+
+// Tegner raden med så mange faner som det er plass til (v2.65). Raden står midt i
+// toppfeltet når den får plass der, og skyves ellers inn i det ledige rommet mellom
+// naboene. Rekker ikke det, legges én og én side inn bak «Flere ▾» (uten faner viser
+// knappen navnet på den aktive siden). Får ikke engang den plass, skjules først datoen
+// og så været (data-trangt på <header>, se style.css), og fanene prøves på nytt i
+// rommet som ble ledig. Navigasjonen går altså foran dato og vær.
+const HEADER_TRANGT_TRINN = 2;
 
 function renderSiderNav() {
   const nav = document.getElementById('sider-nav');
   if (!nav) return;
+  for (let trangt = 0; trangt <= HEADER_TRANGT_TRINN; trangt++) {
+    nav.parentElement.dataset.trangt = trangt;
+    for (let antall = SIDER_FANER; antall >= 0; antall--) {
+      tegnSiderNav(nav, antall);
+      if (plasserSiderNav(nav)) return;
+    }
+  }
+}
+
+// Legger raden i rommet mellom naboene i toppfeltet, så nær midten som mulig. Gir
+// false når den er bredere enn rommet (da står den inntil venstre nabo). Raden er midtstilt med position: absolute, så
+// nettleseren dytter den ikke unna av seg selv. Måler alle barn av <header>: de som
+// står til venstre for midten, gir venstre grense, resten høyre. Et nytt element i
+// toppfeltet blir derfor tatt hensyn til uten endringer her.
+function plasserSiderNav(nav) {
+  nav.style.transform = ''; // tilbake til midten (translateX(-50%) i style.css)
+  const h = nav.parentElement.getBoundingClientRect();
+  const r = nav.getBoundingClientRect();
+  if (!r.width || !h.width) return true; // ikke tegnet ennå: ingenting å måle
+  const midt = h.left + h.width / 2;
+  let venstre = h.left, høyre = h.right;
+  for (const nabo of nav.parentElement.children) {
+    if (nabo === nav) continue;
+    const n = nabo.getBoundingClientRect();
+    if (!n.width) continue;
+    if (n.left + n.width / 2 < midt) venstre = Math.max(venstre, n.right);
+    else høyre = Math.min(høyre, n.left);
+  }
+  venstre += HEADER_LUFT_PX;
+  høyre -= HEADER_LUFT_PX;
+  const passer = r.width <= høyre - venstre;
+  const flytt = r.left < venstre || !passer ? venstre - r.left : r.right > høyre ? høyre - r.right : 0;
+  if (flytt) nav.style.transform = `translateX(calc(-50% + ${Math.round(flytt)}px))`;
+  return passer;
+}
+
+// Måler på nytt når vinduet eller naboene i toppfeltet (dato, vær, bursdag) endrer
+// bredde. Raden selv observeres ikke, så en ny tegning ikke setter i gang en ny måling.
+// En åpen meny eller et navn som skrives i, får stå i fred til neste endring.
+function setupSiderNavPlass() {
+  const nav = document.getElementById('sider-nav');
+  if (!nav || typeof ResizeObserver === 'undefined') return;
+  let ventende = null;
+  const mål = () => {
+    cancelAnimationFrame(ventende);
+    ventende = requestAnimationFrame(() => {
+      if (nav.querySelector('.side-meny, .side-tab-input')) return;
+      renderSiderNav();
+    });
+  };
+  const observer = new ResizeObserver(mål);
+  for (const nabo of nav.parentElement.children) if (nabo !== nav) observer.observe(nabo);
+  observer.observe(nav.parentElement);
+}
+
+function tegnSiderNav(nav, antallFaner) {
   nav.innerHTML = '';
   const pakk = btn => {
     const wrap = document.createElement('span');
@@ -6211,12 +6276,12 @@ function renderSiderNav() {
   const kwrap = pakk(kb);
   kb.onclick = e => { e.stopPropagation(); visKlasseMeny(kwrap); };
 
-  // Bare sidene i klassen som vises. De første SIDER_FANER får hver sin fane; resten
+  // Bare sidene i klassen som vises. De første `antallFaner` får hver sin fane; resten
   // ligger bak én knapp med meny (v2.58), så raden aldri vokser ut av toppfeltet.
   const synlige = state.sider.map((side, idx) => ({ side, idx }))
     .filter(({ side }) => (side.klasse ?? null) === aktivKlasse);
-  const faner = synlige.slice(0, SIDER_FANER);
-  const flere = synlige.slice(SIDER_FANER);
+  const faner = synlige.slice(0, antallFaner);
+  const flere = synlige.slice(antallFaner);
   for (const { side, idx } of faner) {
     const btn = document.createElement('button');
     const aktiv = idx === state.aktiv_side;
@@ -6731,6 +6796,13 @@ const OPPDATERINGSLOGG_HTML = `
       <li>✏️ Tegnebrett, 🔳 QR-kode og skjermteppe</li>
     </ul>
   </details>
+  <div class="logg-entry">
+    <div class="logg-versjon">v2.65</div>
+    <div class="logg-dato">23. november 2026</div>
+    <ul>
+      <li><strong>Fikset:</strong> på smale skjermer la fanene seg over datoen og ukenummeret i toppfeltet. Nå måler Skoledash plassen: fanene flytter seg først inn i det ledige rommet, og rekker ikke det, legges én og én side inn bak <strong>Flere ▾</strong>. På de smaleste vinduene skjules datoen, og til slutt været, så fanene får plassen. Blir vinduet bredere, kommer alt tilbake</li>
+    </ul>
+  </div>
   <div class="logg-entry">
     <div class="logg-versjon">v2.64</div>
     <div class="logg-dato">23. november 2026</div>
@@ -7415,7 +7487,7 @@ const BRUKERVEILEDNING_HTML = `
   <p>Skoledash er gratis å bruke. Du trenger verken konto eller abonnement, og alt du legger inn blir liggende i nettleseren din. Vil du støtte utviklingen, trykker du på <strong>☕</strong> helt øverst til høyre. Da åpnes en side for donasjoner i en ny fane. Hva som kommer framover, ser du øverst i <strong>📋 Oppdateringslogg</strong>.</p>
   <h4>Sider — ett arbeidsbord per klasse</h4>
   <p>Klikk <strong>+</strong> i midten av headeren for å legge til en ny side (tom, eller fra en mal du har lagret), klikk på et sidenavn for å bytte, og <strong>✕</strong> på en fane for å slette. Tanken er at <strong>hver side er sin egen klasse</strong>: lag side 1 for 1A og side 2 for 1B, og bytt fritt mellom dem gjennom dagen uten at noe blandes.</p>
-  <p>De tre første sidene har hver sin fane. Har du flere, ligger resten bak <strong>Flere ▾</strong>: klikk for å se dem og bytte. Står du på en av disse sidene, viser knappen navnet på siden, og menyen har sidens egne valg nederst.</p>
+  <p>De tre første sidene har hver sin fane. Har du flere, ligger resten bak <strong>Flere ▾</strong>: klikk for å se dem og bytte. Står du på en av disse sidene, viser knappen navnet på siden, og menyen har sidens egne valg nederst. Er vinduet for smalt til tre faner ved siden av dato, vær og bursdager, legges flere sider inn bak knappen av seg selv. På de smaleste vinduene skjules datoen, og til slutt været. Alt kommer tilbake når det blir plass igjen.</p>
   <p><strong>Klikk på navnet til siden du står på</strong> for å få to valg: <strong>✏️ Gi nytt navn</strong> og <strong>📑 Lagre som mal</strong>. Nytt navn gjør fanen til et lite skrivefelt. Skriv inn navnet (f.eks. «1A» eller «Mattegruppe») og trykk <kbd>Enter</kbd> for å lagre. <kbd>Esc</kbd> avbryter uten å endre navnet. Dobbeltklikk på fanen går rett til skrivefeltet.</p>
   <p><strong>Per side</strong> (egen for hver klasse): elevlisten, grupper, dagsplanen, klassebamsens navn, pluss oppsettet av kortene, notater og bilder.</p>
   <p><strong>Delt mellom alle sider:</strong> lagrede klasselister (📋 Lister — et felles bibliotek du kan laste inn i hvilken som helst side) med sine trekk, tema, font og skriftstørrelse.</p>
@@ -9501,6 +9573,9 @@ function init() {
   document.querySelectorAll('textarea[id^="notat-textarea"]').forEach(autoResizeNotat);
   // Guidekortene får høyden innholdet trenger på denne skjermen. Vent på fontene,
   // ellers måles teksten med reservefonten og kortet blir litt for lavt eller høyt.
+  // Fane-raden måles mot naboene i toppfeltet, og på nytt når fontene er lastet.
+  setupSiderNavPlass();
+  document.fonts.ready.then(() => renderSiderNav());
   document.fonts.ready.then(() => {
     const guider = aktivSide().widget_layout.filter(w => GUIDE_KORT.includes(w.id) && !w.fast);
     if (!guider.length) return;
