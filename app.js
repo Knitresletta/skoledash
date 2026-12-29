@@ -5819,7 +5819,9 @@ function pakkSkaler(card) {
     .filter(el => !el.classList.contains('card-header') && !el.classList.contains('kl-widget-close'))
     .forEach(el => boks.appendChild(el));
   card.appendChild(boks);
-  skalerObservere.størrelse.observe(card);
+  // border-box: ellers teller et rullefelt som kommer og går i kortet som ny størrelse,
+  // og skaleringen utløser seg selv i ring, så kortet blinker (synlige rullefelt).
+  skalerObservere.størrelse.observe(card, { box: 'border-box' });
   // class/hidden fanger innhold som vises og skjules med en klasse (f.eks.
   // backlog-linja i trekket). Ikke style: det er der vi selv setter zoomen.
   skalerObservere.innhold.observe(boks, { childList: true, subtree: true, characterData: true,
@@ -6832,6 +6834,13 @@ const OPPDATERINGSLOGG_HTML = `
       <li>✏️ Tegnebrett, 🔳 QR-kode og skjermteppe</li>
     </ul>
   </details>
+  <div class="logg-entry">
+    <div class="logg-versjon">v2.67</div>
+    <div class="logg-dato">29. desember 2026</div>
+    <ul>
+      <li><strong>Fikset:</strong> <strong>🏆 Belønning</strong> og andre kort som skaleres med størrelsen, kunne blinke uten stans når de var smale</li>
+    </ul>
+  </div>
   <div class="logg-entry">
     <div class="logg-versjon">v2.66</div>
     <div class="logg-dato">23. november 2026</div>
