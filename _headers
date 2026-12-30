@@ -11,7 +11,7 @@
 # hendelser med data-klikk / data-endring / data-input og lytterne i app.js. Ikke legg
 # onclick="..." inn i HTML igjen, da slutter knappen å virke.
 #
-# style-src har fortsatt 'unsafe-inline' (style="..." i HTML og <style> i vilkar.html).
+# style-src har fortsatt 'unsafe-inline' (style="..." i HTML).
 # Det er langt mindre risikabelt enn inline-skript.
 #
 # YouTube: appen laster ikke YouTube sitt skript. Videoen vises i en iframe fra

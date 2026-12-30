@@ -31,8 +31,7 @@ let sistLagretTekst = null;
 // nedtelling som går. Se «Timer».
 const TIMER_ØKT_KEY = 'skoledash_timer_okt';
 
-// Hvor ☕-knappen og velkomstmeldingen sender folk som vil donere. Når Vipps er
-// godkjent, blir ☕ en liten meny med Vipps, Ko-fi og lenke til vilkar.html.
+// Hvor ☕-knappen og velkomstmeldingen sender folk som vil donere.
 const DONASJON_URL = 'https://ko-fi.com/knitresletta';
 
 // Egen nøkkel (ikke i state) så velkomsten gjelder per nettleser, ikke per side,
